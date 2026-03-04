@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شحن الألعاب | White Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="header-section animate-in">
+        <a href="index.html" class="back-btn" style="position: absolute; top: 20px; right: 20px; text-decoration: none; z-index: 100;">
+            🔙 العودة للمتجر
+        </a>
+        <div class="logo-wrapper">
+            <img src="white.jpg" alt="white" class="main-logo" id="mainLogo">
+        </div>
+        <h1 class="title-neon">جميع اسعار الشحن🎮</h1>
+        <p class="subtitle">اختر اللعبة لعرض باقات الشحن المتوفرة</p>
+    </div>
+
+    <!-- شبكة كروت الألعاب (كروت كبيرة) -->
+    <div style="width: 100%; max-width: 900px; padding: 0 20px; z-index: 10;">
+        <div class="games-grid" id="gamesGrid">
+            <p style="text-align:center; color:#888; width: 100%;">جاري تحميل الألعاب...</p>
+        </div>
+    </div>
+
+    <!-- نافذة الباقات (Modal) -->
+    <div class="checkout-modal" id="packagesModal">
+        <div class="checkout-box glass-panel" style="max-width: 500px;">
+            <i class="fas fa-times close-auth" onclick="closePackagesModal()"></i>
+            <h2 class="auth-title" id="selectedGameTitle">باقات اللعبة</h2>
+            <div id="packagesList" style="margin-top: 20px;">
+                <!-- الباقات ستظهر هنا -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDkaQ0pHQhW7ZWcQwELTrH66QbD7e_jm40",
+            authDomain: "cresto-726ab.firebaseapp.com",
+            projectId: "cresto-726ab",
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let targetWhatsappNumber = "";
+        let selectedGameName = "";
+
+        // جلب رقم الواتساب من الإعدادات
+        db.collection("settings").doc("general").onSnapshot(doc => {
+            if(doc.exists) {
+                targetWhatsappNumber = doc.data().gamesWhatsapp || "";
+                if(doc.data().themeColor) {
+                    document.documentElement.style.setProperty("--primary-cyan", doc.data().themeColor);
+                }
+            }
+        });
+
+        // جلب الألعاب (الأقسام)
+        db.collection("games_categories").orderBy("createdAt").onSnapshot(snap => {
+            const grid = document.getElementById("gamesGrid");
+            grid.innerHTML = "";
+            if(snap.empty) {
+                grid.innerHTML = '<p style="text-align:center; width:100%;">لا توجد ألعاب حالياً.</p>';
+                return;
+            }
+            snap.forEach(doc => {
+                const data = doc.data();
+                grid.innerHTML += `
+                    <div class="large-game-card animate-in" onclick="openGamePackages('${doc.id}', '${data.name}')">
+                        <img src="${data.image}" onerror="this.src='https://via.placeholder.com/150'">
+                        <h3>${data.name}</h3>
+                        <button>عرض الباقات</button>
+                    </div>
+                `;
+            });
+        });
+
+        // جلب الباقات وعرض النافذة
+        function openGamePackages(gameId, gameName) {
+            selectedGameName = gameName;
+            document.getElementById('selectedGameTitle').innerText = `باقات ${gameName}`;
+            const list = document.getElementById('packagesList');
+            list.innerHTML = '<p style="text-align:center;">جاري التحميل...</p>';
+            
+            document.getElementById('packagesModal').classList.add('active');
+
+            db.collection("games_categories").doc(gameId).collection("packages").orderBy("createdAt").get().then(snap => {
+                list.innerHTML = "";
+                if(snap.empty) {
+                    list.innerHTML = '<p style="text-align:center;">لا توجد باقات حالياً.</p>';
+                    return;
+                }
+                snap.forEach(doc => {
+                    const pkg = doc.data();
+                    list.innerHTML += `
+                        <div class="package-item">
+                            <img src="${pkg.image}" onerror="this.src='https://via.placeholder.com/60'">
+                            <div class="package-info">
+                                <h4>${pkg.name}</h4>
+                                <span class="price">${pkg.price} EGP</span>
+                            </div>
+                            <button class="buy-btn" onclick="buyViaWhatsapp('${pkg.name}')">
+                                <i class="fab fa-whatsapp"></i> شراء
+                            </button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function closePackagesModal() {
+            document.getElementById('packagesModal').classList.remove('active');
+        }
+
+        // توجيه للواتساب
+        function buyViaWhatsapp(pkgName) {
+            if(!targetWhatsappNumber) {
+                alert("عذراً، رقم التواصل غير متوفر حالياً.");
+                return;
+            }
+            const message = `مرحباً، أريد شحن باقة (${pkgName}) في لعبة (${selectedGameName}). \nكيف يمكنني الدفع وتسليم الحساب؟`;
+            const encodedMsg = encodeURIComponent(message);
+            window.open(`https://wa.me/${targetWhatsappNumber}?text=${encodedMsg}`, '_blank');
+        }
+    </script>
+</body>
+</html>

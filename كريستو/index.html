@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وفر مع كريستو</title>
+    <meta property="og:image" content="https://white-store1.netlify.app/white.jpg">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /*  ستايلات إضافية للنوافذ والسلة والمحفظة  */
+        .checkout-modal {
+            position: fixed !important; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 4000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; pointer-events: none; 
+            transition: 0.5s; backdrop-filter: blur(8px);
+        }
+        .checkout-modal.active { 
+            opacity: 1; visibility: visible; pointer-events: all; 
+        }
+        .checkout-box {
+            background: rgba(10, 10, 15, 0.95);
+            padding: 30px; border-radius: 20px;
+            width: 90%; max-width: 450px;
+            position: relative;
+            transform: translateY(50px);
+            transition: 0.5s;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--primary-cyan);
+            box-shadow: 0 0 40px rgba(0, 242, 255, 0.15);
+        }
+        .checkout-modal.active .checkout-box { transform: translateY(0); }
+        .checkout-box::-webkit-scrollbar { width: 5px; }
+        .checkout-box::-webkit-scrollbar-thumb { background: var(--primary-cyan); border-radius: 10px; }
+        
+        /* تصليح شكل قائمة طرق الدفع */
+        select.auth-input { color: white; }
+        select.auth-input option { background-color: #111; color: #fff; padding: 10px; font-size: 1rem; }
+        select.auth-input option:disabled { color: #888; }
+        
+        /* ستايل السلة العائمة المتحركه */
+        .cart-floating-btn {
+            position: fixed; bottom: 100px; left: 25px; width: 60px; height: 60px;
+            background: var(--primary-cyan); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px var(--primary-cyan); z-index: 998;
+            cursor: move; transition: transform 0.2s; color: #000; font-size: 24px;
+            touch-action: none;
+        }
+        .cart-badge {
+            position: absolute; top: -5px; left: -5px; background: #ff4444;
+            color: white; font-size: 12px; padding: 3px 8px; border-radius: 50%;
+            font-weight: bold; border: 2px solid #000; pointer-events: none;
+        }
+        
+        /* الرسالة المنبثقة من الزر */
+        .cart-tooltip {
+            position: absolute; bottom: 75px; right: 0; background: #ffbb33;
+            color: black; padding: 8px 12px; border-radius: 12px;
+            font-size: 0.85rem; font-weight: bold; white-space: nowrap;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); pointer-events: none;
+            opacity: 0; transition: 0.5s; transform: translateY(10px);
+        }
+        .cart-tooltip::after {
+            content: ''; position: absolute; bottom: -8px; right: 20px;
+            border-width: 8px 8px 0; border-style: solid;
+            border-color: #ffbb33 transparent transparent;
+        }
+        .cart-tooltip.show { opacity: 1; transform: translateY(0); }
+        
+        /* زرار إضافة للسلة */
+        .add-cart-btn {
+            display: none; width: 100%; padding: 12px;
+            background: transparent; border: 1px solid var(--primary-cyan);
+            color: white; border-radius: 50px; margin-bottom: 10px;
+            cursor: pointer; font-weight: bold; transition: 0.3s; font-family: inherit;
+        }
+        .add-cart-btn:hover { background: var(--primary-cyan); color: black; box-shadow: 0 0 15px var(--primary-cyan); }
+
+        /*  ستايلات كروت المنتجات والفئات الجديدة  */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        .product-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(0, 242, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            background: rgba(0, 242, 255, 0.1);
+            box-shadow: 0 8px 20px rgba(0, 242, 255, 0.2);
+            border-color: var(--primary-cyan);
+        }
+        .product-card img {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+        .product-card span {
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+            line-height: 1.3;
+        }
+        .product-price {
+            color: #00ff00;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            font-weight: bold;
+            background: rgba(0, 255, 0, 0.1);
+            padding: 2px 8px;
+            border-radius: 5px;
+        }
+        .back-btn {
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            font-family: inherit;
+            transition: 0.3s;
+            display: inline-block;
+        }
+        .back-btn:hover { background: var(--primary-cyan); color: black; border-color: var(--primary-cyan); }
+    </style>
+</head>
+<body>
+  <!-- شاشة التحميل  -->
+<div id="siteLoader" class="site-loader-overlay">
+    <div class="loader-wrapper">
+      <span class="loader-letter">L</span>
+      <span class="loader-letter">o</span>
+      <span class="loader-letter">a</span>
+      <span class="loader-letter">d</span>
+      <span class="loader-letter">i</span>
+      <span class="loader-letter">n</span>
+      <span class="loader-letter">g</span>
+      <div class="loader-bg-1"></div>
+      <div class="loader-bg-2"></div>
+      <div class="loader"></div>
+    </div>
+</div>
+
+    <div class="news-ticker">
+        <div class="ticker-content" id="tickerContent">جاري تحميل الأخبار...</div>
+    </div>
+
+    <!-- زرار السلة العائم المطور -->
+    <div class="cart-floating-btn" id="cartFloatingBtn">
+        <i class="fas fa-shopping-cart"></i>
+        <span class="cart-badge" id="cartBadgeCount">0</span>
+        <div class="cart-tooltip" id="cartTooltip">زر السلة قابل للتحريك! 👈</div>
+    </div>
+
+    <div class="header-section animate-in" style="animation-delay: 0.1s;">
+        
+        <div class="share-btn-container">
+            <div class="buttons">
+                <button class="main-button">
+                    <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15.75 5.125a3.125 3.125 0 1 1 .754 2.035l-8.397 3.9a3.124 3.124 0 0 1 0 1.88l8.397 3.9a3.125 3.125 0 1 1-.61 1.095l-8.397-3.9a3.125 3.125 0 1 1 0-4.07l8.397-3.9a3.125 3.125 0 0 1-.144-.94Z"></path>
+                    </svg>
+                </button>
+                <button onclick="shareTo('telegram')" class="button telegram-button" style="transition-delay: 0s, 0s, 0s; transition-property: translate, background, box-shadow;">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .24z"/></svg>
+                </button>
+                <button onclick="shareTo('copy')" class="button copy-button" style="transition-delay: 0.1s, 0s, 0.1s; transition-property: translate, background, box-shadow;">
+                    <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg>
+                </button>
+                <button onclick="shareTo('messenger')" class="button messenger-button" style="transition-delay: 0.2s, 0s, 0.2s; transition-property: translate, background, box-shadow;">
+                    <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M2 11.7C2 6.126 6.366 2 12 2s10 4.126 10 9.7c0 5.574-4.366 9.7-10 9.7-1.012 0-1.982-.134-2.895-.384a.799.799 0 0 0-.534.038l-1.985.877a.8.8 0 0 1-1.122-.707l-.055-1.779a.799.799 0 0 0-.269-.57C3.195 17.135 2 14.615 2 11.7Zm6.932-1.824-2.937 4.66c-.281.448.268.952.689.633l3.156-2.395a.6.6 0 0 1 .723-.003l2.336 1.753a1.501 1.501 0 0 0 2.169-.4l2.937-4.66c.283-.448-.267-.952-.689-.633l-3.156 2.395a.6.6 0 0 1-.723.003l-2.336-1.754a1.5 1.5 0 0 0-2.169.4v.001Z"></path></svg>
+                </button>
+                <button onclick="shareTo('whatsapp')" class="button whatsapp-button" style="transition-delay: 0.3s, 0s, 0.3s; transition-property: translate, background, box-shadow;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" height="30" width="30"><path d="M19.001 4.908A9.817 9.817 0 0 0 11.992 2C6.534 2 2.085 6.448 2.08 11.908c0 1.748.458 3.45 1.321 4.956L2 22l5.255-1.377a9.916 9.916 0 0 0 4.737 1.206h.005c5.46 0 9.908-4.448 9.913-9.913A9.872 9.872 0 0 0 19 4.908h.001ZM11.992 20.15A8.216 8.216 0 0 1 7.797 19l-.3-.18-3.117.818.833-3.041-.196-.314a8.2 8.2 0 0 1-1.258-4.381c0-4.533 3.696-8.23 8.239-8.23a8.2 8.2 0 0 1 5.825 2.413 8.196 8.196 0 0 1 2.41 5.825c-.006 4.55-3.702 8.24-8.24 8.24Zm4.52-6.167c-.247-.124-1.463-.723-1.692-.808-.228-.08-.394-.123-.556.124-.166.246-.641.808-.784.969-.143.166-.29.185-.537.062-.247-.125-1.045-.385-1.99-1.23-.738-.657-1.232-1.47-1.38-1.716-.142-.247-.013-.38.11-.504.11-.11.247-.29.37-.432.126-.143.167-.248.248-.413.082-.167.043-.31-.018-.433-.063-.124-.557-1.345-.765-1.838-.2-.486-.404-.419-.557-.425-.142-.009-.309-.009-.475-.009a.911.911 0 0 0-.661.31c-.228.247-.864.845-.864 2.067 0 1.22.888 2.395 1.013 2.56.122.167 1.742 2.666 4.229 3.74.587.257 1.05.408 1.41.523.595.19 1.13.162 1.558.1.475-.072 1.464-.6 1.673-1.178.205-.58.205-1.075.142-1.18-.061-.104-.227-.165-.475-.29Z"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="user-icon-container" onclick="toggleUserModal()">
+            <i class="fas fa-user-circle"></i>
+        </div>
+
+        <div class="logo-wrapper">
+            <img src="white.jpg" alt="white" class="main-logo" id="mainLogo">
+            <div class="status-indicator" id="statusBadge">
+                <span class="status-dot"></span> <span id="statusText">جاري التحميل...</span>
+            </div>
+        </div>
+
+        <h1 class="title-neon" id="siteTitle">جروبات وايت <i class="fas fa-check-circle verified-badge"></i></h1>
+        <p class="subtitle">وجهتك الأولى للأمان والسرعة في المعاملات</p>
+        
+        <div class="stats-bar">
+            <div class="stat-item"><span class="stat-num">+50K</span><span class="stat-label">عميل</span></div>
+            <div class="stat-item"><span class="stat-num">24/7</span><span class="stat-label">دعم</span></div>
+            <div class="stat-item"><span class="stat-num">100%</span><span class="stat-label">أمان</span></div>
+        </div>
+
+        <div class="search-container" style="margin-bottom: 15px;">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" id="searchInput" placeholder="ابحث عن الجروب..." onkeyup="filterLinks()">
+        </div>
+
+        <div style="width: 100%; max-width: 500px; text-align: center; margin-bottom: 30px; z-index: 100; position:relative;">
+            <button onclick="openTrackModal()" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid var(--primary-cyan); color: white; padding: 12px 25px; border-radius: 15px; cursor: pointer; font-family: inherit; font-weight: bold; transition: 0.3s; box-shadow: 0 0 10px rgba(0,242,255,0.15); font-size: 1rem;">
+                📦 تتبع حالة طلبك من هنا
+            </button>
+        </div>
+        <a href="games.html" style="width: 100%; max-width: 500px; text-align: center; margin-bottom: 30px; z-index: 100; position:relative;">
+    <button style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid var(--primary-cyan); color: white; padding: 12px 25px; border-radius: 15px; cursor: pointer; font-family: inherit; font-weight: bold; transition: 0.3s; box-shadow: 0 0 10px rgba(0,242,255,0.15); font-size: 1rem;">
+        🎮 جميع اسعار الشحن ( اكونت)
+    </button>
+</a>
+
+    </div>
+
+    <div class="auth-modal" id="authModal">
+        <div class="auth-box">
+            <i class="fas fa-times close-auth" onclick="toggleUserModal()"></i>
+            
+            <div id="loginForm">
+                <h2 class="auth-title">تسجيل الدخول </h2>
+                <input type="email" id="loginEmail" class="auth-input" placeholder="البريد الإلكتروني">
+                <input type="password" id="loginPass" class="auth-input" placeholder="كلمة السر">
+                <button class="auth-btn" onclick="loginUser()">دخول</button>
+                <p class="switch-auth" onclick="showSignUp()">ليس لديك حساب؟ إنشاء حساب جديد</p>
+            </div>
+
+            <div id="signupForm" style="display: none;">
+                <h2 class="auth-title">إنشاء حساب جديد 🚀</h2>
+                <input type="text" id="regName" class="auth-input" placeholder="الاسم الثنائي">
+                <input type="text" id="regUsername" class="auth-input" placeholder="اسم المستخدم">
+                <input type="email" id="regEmail" class="auth-input" placeholder="البريد الإلكتروني">
+                <input type="password" id="regPass" class="auth-input" placeholder="كلمة السر">
+                <button class="auth-btn" onclick="registerUser()">إنشاء الحساب</button>
+                <p class="switch-auth" onclick="showLogin()">لديك حساب بالفعل؟ تسجيل دخول</p>
+            </div>
+
+            <div id="profileView" class="profile-view">
+                <h2 class="auth-title">منور الموقع يابرو </h2>
+                
+                <div style="background: linear-gradient(45deg, #111, #222); padding: 15px; border-radius: 15px; border: 1px solid var(--primary-cyan); margin-bottom: 15px; text-align: center;">
+                    <p style="margin:0; color:#aaa; font-size:0.8rem;">رصيد محفظتك الحالي:</p>
+                    <h2 style="margin:5px 0; color:var(--primary-cyan);"><span id="userBalanceDisplay">0.00</span> EGP</h2>
+                    <button onclick="openDepositModal()" style="background:var(--primary-cyan); color:black; border:none; padding:8px 15px; border-radius:10px; font-weight:bold; cursor:pointer; width:100%; margin-top:5px;">➕ شحن رصيد المحفظة</button>
+                </div>
+
+                <div class="profile-info">
+                    <span class="profile-label">الاسم:</span><span class="profile-value" id="dispName">...</span>
+                    <hr style="border-color:#333; margin:10px 0;">
+                    <span class="profile-label">اسم المستخدم:</span><span class="profile-value" id="dispUser">...</span>
+                    <hr style="border-color:#333; margin:10px 0;">
+                    <span class="profile-label">البريد:</span><span class="profile-value" id="dispEmail">...</span>
+                </div>
+                <button class="auth-btn" style="background:#ff4444; color:white;" onclick="logoutUser()">تسجيل خروج</button>
+            </div>
+        </div>
+    </div>
+
+    <!--  قسم الفئات والخدمات (نظام الكروت) -->
+    <div class="smm-container animate-in" style="animation-delay: 0.15s; width: 100%; max-width: 800px; padding: 0 20px;">
+        
+        <!-- عرض الفئات كروت -->
+        <div id="categoriesView">
+            <h2 class="section-title" style="color: white; margin-bottom: 20px; text-align: center; font-size: 1.2rem;">اختر من الاقسام </h2>
+            <div class="cards-grid" id="categoriesGrid">
+                <p style="text-align:center; color:#888; width: 100%;">جاري تحميل الفئات...</p>
+            </div>
+        </div>
+
+        <!-- عرض الخدمات كروت (هخليه مخفي في البداية) -->
+        <div id="servicesView" style="display: none;">
+            <button class="back-btn" onclick="goBackToCategories()">🔙 رجوع للأقسام</button>
+            <h2 class="section-title" style="color: white; margin-bottom: 20px; text-align: center; font-size: 1.2rem;">اختر من الخدمات </h2>
+            <div class="cards-grid" id="servicesGrid">
+                <p style="text-align:center; color:#888; width: 100%;">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <!-- أزرار الإجراءات (تظهر عند اختيار خدمة) -->
+        <div id="actionButtonsView" style="display: none; margin-top: 30px; text-align: center; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 20px; border: 1px solid rgba(0,242,255,0.1);">
+            <div style="margin-bottom: 20px;">
+                <p style="margin: 0; color: #aaa; font-size: 0.85rem;">الخدمة المحددة حالياً:</p>
+                <h3 id="selectedServiceDisplayText" style="margin: 5px 0 0; color: var(--primary-cyan); font-size: 1.1rem;">...</h3>
+            </div>
+            
+            <button id="addToCartBtn" class="add-cart-btn" onclick="addToCart()" style="display: block !important;"><i class="fas fa-cart-plus"></i> إضافة للسلة</button>
+            
+            <a href="#" id="buyServiceBtn" class="space-btn" style="display: flex !important;">
+                <strong>إتمام الطلب 🚀</strong>
+                <div id="container-stars"><div id="stars"></div></div>
+                <div id="glow"><div class="circle"></div><div class="circle"></div></div>
+            </a>
+        </div>
+
+    </div>
+
+    <div class="grid-container" id="linksGrid">
+        <p style="text-align:center; color:#888;">جاري تحميل اللينكات ...</p>
+    </div>
+
+    <div class="payment-scroll-wrapper animate-in" style="animation-delay: 0.6s;">
+        <h2 class="section-title">طرق الدفع المتاحة</h2>
+        <div class="scroll-track">
+            <div class="pay-pill vf" onclick="copyNum(this, '01028838410')"><i class="fas fa-mobile-alt"></i> Vodafone</div>
+            <div class="pay-pill org" onclick="copyNum(this, '01028838410')"><i class="fas fa-mobile-alt"></i> Orange</div>
+            <div class="pay-pill etis" onclick="copyNum(this, '01028838410')"><i class="fas fa-mobile-alt"></i> Etisalat</div>
+            <div class="pay-pill we" onclick="copyNum(this, '01028838410')"><i class="fas fa-wallet"></i> WE Pay</div>
+            <div class="pay-pill insta" onclick="alert('تواصل خاص للدفع')"><i class="fas fa-money-bill-wave"></i> InstaPay</div>
+            <div class="pay-pill paypal" onclick="alert('تواصل خاص للدفع')"><i class="fab fa-paypal"></i> PayPal</div>
+        </div>
+    </div>
+
+    <div class="uiverse-container">
+        <div class="uiverse-card">
+            <div class="uiverse-logo">
+                <span class="uiverse-circle uiverse-circle1"></span>
+                <span class="uiverse-circle uiverse-circle2"></span>
+                <span class="uiverse-circle uiverse-circle3"></span>
+                <span class="uiverse-circle uiverse-circle4"></span>
+                <span class="uiverse-circle uiverse-circle5">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29.667 31.69" class="svg">
+                        <path id="Path_6" data-name="Path 6" d="M12.827,1.628A1.561,1.561,0,0,1,14.31,0h2.964a1.561,1.561,0,0,1,1.483,1.628v11.9a9.252,9.252,0,0,1-2.432,6.852q-2.432,2.409-6.963,2.409T2.4,20.452Q0,18.094,0,13.669V1.628A1.561,1.561,0,0,1,1.483,0h2.98A1.561,1.561,0,0,1,5.947,1.628V13.191a5.635,5.635,0,0,0,.85,3.451,3.153,3.153,0,0,0,2.632,1.094,3.032,3.032,0,0,0,2.582-1.076,5.836,5.836,0,0,0,.816-3.486Z" transform="translate(0 0)"></path>
+                        <path id="Path_7" data-name="Path 7" d="M75.207,20.857a1.561,1.561,0,0,1-1.483,1.628h-2.98a1.561,1.561,0,0,1-1.483-1.628V1.628A1.561,1.561,0,0,1,70.743,0h2.98a1.561,1.561,0,0,1,1.483,1.628Z" transform="translate(-45.91 0)"></path>
+                        <path id="Path_8" data-name="Path 8" d="M0,80.018A1.561,1.561,0,0,1,1.483,78.39h26.7a1.561,1.561,0,0,1,1.483,1.628v2.006a1.561,1.561,0,0,1-1.483,1.628H1.483A1.561,1.561,0,0,1,0,82.025Z" transform="translate(0 -51.963)"></path>
+                    </svg>
+                </span>
+            </div>
+            <div class="uiverse-glass"></div>
+            <div class="uiverse-content">
+                <span class="title">cresto Store</span>
+                <span class="text">أفضل الخدمات بأعلى جودة وأفضل الأسعار، دائماً في خدمتك.</span>
+            </div>
+            <div class="uiverse-bottom">
+                <div class="uiverse-social-btns">
+                    <button class="uiverse-social-btn">
+                        <svg viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" class="svg"><path d="M 9.9980469 3 C 6.1390469 3 3 6.1419531 3 10.001953 L 3 20.001953 C 3 23.860953 6.1419531 27 10.001953 27 L 20.001953 27 C 23.860953 27 27 23.858047 27 19.998047 L 27 9.9980469 C 27 6.1390469 23.858047 3 19.998047 3 L 9.9980469 3 z"></path></svg>
+                    </button>
+                    <button class="uiverse-social-btn">
+                        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" class="svg"><path d="M459.37 151.716c.325 4.548.325 9.097.325 13.645 0 138.72-105.583 298.558-298.558 298.558-59.452 0-114.68-17.219-161.137-47.106 8.447.974 16.568 1.299 25.34 1.299 49.055 0 94.213-16.568 130.274-44.832-46.132-.975-84.792-31.188-98.112-72.772 6.498.974 12.995 1.624 19.818 1.624 9.421 0 18.843-1.3 27.614-3.573-48.081-9.747-84.143-51.98-84.143-102.985v-1.299c13.969 7.797 30.214 12.67 47.431 13.319-28.264-18.843-46.781-51.005-46.781-87.391 0-19.492 5.197-37.36 14.294-52.954 51.655 63.675 129.3 105.258 216.365 109.807-1.624-7.797-2.599-15.918-2.599-24.04 0-57.828 46.782-104.934 104.934-104.934 30.213 0 57.502 12.67 76.67 33.137 23.715-4.548 46.456-13.32 66.599-25.34-7.798 24.366-24.366 44.833-46.132 57.827 21.117-2.273 41.584-8.122 60.426-16.243-14.292 20.791-32.161 39.308-52.628 54.253z"></path></svg>
+                    </button>
+                </div>
+                <div class="uiverse-view-more">
+                    <button class="view-more-button">تواصل معنا</button>
+                    <svg class="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 cresto Store. All Rights Reserved.</p>
+        <p>Developed by <a href="https://wa.me/201028838410">Ziad Mohamed</a></p>
+        <p>اضغط علي اسم المطور للتواصل معه عبر الواتساب</p>
+    </footer>
+
+    <div class="support-btn" id="waSupportBtn">
+        <i class="fas fa-headset"></i>
+    </div>
+
+    <div id="offerPopup" class="popup-overlay">
+        <div class="popup-content">
+            <span class="close-popup" onclick="closePopup()">×</span>
+            <i class="fas fa-gift" style="font-size: 50px; color: var(--primary-cyan); margin-bottom: 15px;"></i>
+            <h2 id="popupTitle" style="color: white; margin: 0;">عرض خاص</h2>
+            <p id="popupMsg" style="color: #ccc; margin: 10px 0;">...</p>
+            <a id="popupBtn" href="#" target="_blank" class="popup-btn">اطلب العرض</a>
+        </div>
+    </div>
+
+    <!-- نافذة سلة التسوق -->
+    <div class="checkout-modal" id="cartModal">
+        <div class="checkout-box glass-panel">
+            <i class="fas fa-times close-auth" onclick="closeCartModal()"></i>
+            <h2 class="auth-title"> السله </h2>
+            <div id="cartItemsList" style="margin-bottom: 20px;"></div>
+            <div id="cartTotalBox" style="text-align:center; padding:15px; background:rgba(255,255,255,0.05); border-radius:15px; display:none;">
+                <p style="margin:0; color:#aaa;">إجمالي السلة:</p>
+                <h2 style="color:var(--primary-cyan); margin:5px 0;"><span id="cartTotalPriceDisplay">0.00</span> EGP</h2>
+                <button class="auth-btn" onclick="openCheckoutFromCart()">إتمام شراء السلة </button>
+            </div>
+            <p id="emptyCartMsg" style="text-align:center; color:#888;">السلة فاضيه حالياً </p>
+        </div>
+    </div>
+
+    <!-- نافذة شحن المحفظة -->
+    <div class="checkout-modal" id="depositModal">
+        <div class="checkout-box glass-panel">
+            <i class="fas fa-times close-auth" onclick="closeDepositModal()"></i>
+            <h2 class="auth-title"> شحن المحفظة</h2>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">المبلغ المراد شحنه (EGP):</label>
+            <input type="number" id="depositAmount" class="auth-input" placeholder="0.00">
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">طريقة الدفع:</label>
+            <select id="depositMethod" class="auth-input" onchange="updateDepositPaymentDetails()">
+                <option value="" disabled selected>-- اختر طريقة الدفع --</option>
+                <option value="vodafone">فودافون كاش</option>
+                <option value="orange">أورانج كاش</option>
+                <option value="etisalat">اتصالات كاش</option>
+                <option value="instapay">انستا باي</option>
+            </select>
+            <div id="depPaymentBox" style="display:none; background:rgba(0,0,0,0.5); padding:15px; border-radius:10px; margin-bottom:15px; border:1px dashed var(--primary-cyan); text-align:center;">
+                <p style="margin:0 0 10px 0; font-size:0.85rem; color:#ccc;">حوّل المبلغ على هذا الحساب:</p>
+                <h3 id="depPaymentTarget" style="margin:0; color:white; letter-spacing:1px;">...</h3>
+            </div>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">الرقم المحول منه:</label>
+            <input type="text" id="depSenderNumber" class="auth-input" placeholder="010xxxxxxx">
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">إثبات التحويل (سكرين شوت):</label>
+            <input type="file" id="depReceipt" class="auth-input" accept="image/*" style="padding:10px;">
+            <p style="color:#ffbb33; font-size:0.8rem; margin-bottom:10px; line-height:1.5;">⚠️ تعليمات: بعد التحويل، ارفع صورة الإيصال واضغط إرسال.</p>
+            <button class="auth-btn" id="confirmDepositBtn" onclick="submitDepositRequest()">إرسال طلب الشحن 🚀</button>
+        </div>
+    </div>
+
+    <!-- نافذة نجاح الطلب -->
+    <div class="checkout-modal" id="successModal">
+        <div class="checkout-box glass-panel" style="text-align: center;">
+            <i class="fas fa-check-circle" style="font-size: 60px; color: #00ff00; margin-bottom: 15px;"></i>
+            <h2 class="auth-title" style="color: #00ff00;">تم استلام طلبك بنجاح! 🎉</h2>
+            <div style="background: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px; margin: 15px 0; border: 1px dashed var(--primary-cyan);">
+                <p style="margin: 0 0 5px 0; color: var(--primary-cyan);">رقم الطلب الخاص بك (للتتبع):</p>
+                <h3 id="generatedOrderId" style="margin: 0; color: white; letter-spacing: 2px; font-size: 1.5rem;">...</h3>
+            </div>
+            <p style="color: #ffbb33; font-size: 0.9rem; margin-bottom: 15px; font-weight: bold; line-height: 1.5;">
+                ⚠️ هام: انسخ رقم الطلب واحتفاظ به، ستحتاجه لاحقاً للبحث عن طلبك وتتبعه من صفحة تتبع طلبي في الموقع!
+            </p>
+            <button class="auth-btn" style="background: var(--primary-cyan); color: black;" onclick="copyOrderId()">نسخ رقم الطلب</button>
+            <button class="auth-btn" style="background: #444; color: white; margin-top: 10px;" onclick="closeSuccessModal()">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- نافذة تتبع الطلب -->
+    <div class="checkout-modal" id="trackModal">
+        <div class="checkout-box glass-panel">
+            <i class="fas fa-times close-auth" onclick="closeTrackModal()"></i>
+            <h2 class="auth-title"> تتبع طلبك</h2>
+            <input type="text" id="trackOrderIdInput" class="auth-input" placeholder="ألصق رقم الطلب هنا..." style="text-align: center;">
+            <button class="auth-btn" onclick="trackOrder()">بحث </button>
+           <div id="trackResultBox" style="display: none; margin-top: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; text-align: right;">
+    <p style="color: var(--primary-cyan); margin: 5px 0;">الخدمة: <span id="trackService" style="color: white;">...</span></p>
+    
+    <!-- الخانات الجديدة -->
+    <p style="color: var(--primary-cyan); margin: 5px 0;">السعر الإجمالي: <span id="trackPrice" style="color: #00ff00; font-weight: bold;">0.00</span> EGP</p>
+    <p style="color: var(--primary-cyan); margin: 5px 0;">تاريخ ووقت الطلب: <span id="trackDate" style="color: white; font-size: 0.85rem;">...</span></p>
+    
+    <p style="color: var(--primary-cyan); margin: 5px 0;">حالة الطلب: <span id="trackStatus" style="font-weight: bold; background: #000; padding: 3px 8px; border-radius: 5px;">...</span></p>
+</div>
+
+        </div>
+    </div>
+
+    <!-- نافذة إتمام الدفع -->
+    <div class="checkout-modal" id="checkoutModal">
+        <div class="checkout-box glass-panel">
+            <i class="fas fa-times close-auth" onclick="closeCheckout()"></i>
+            <h2 class="auth-title">إتمام الدفع </h2>
+            <div class="checkout-details" style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; margin-bottom: 15px; text-align: right;">
+                <p>الخدمة: <span id="checkoutServiceName" style="color:var(--primary-cyan); font-weight: bold;"></span></p>
+            </div>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">رقم الواتساب أو أيدي الحساب:</label>
+            <input type="text" id="checkoutAccountId" class="auth-input" placeholder="للتسليم..." required>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">طريقة الدفع:</label>
+            <select id="checkoutPaymentMethod" class="auth-input" onchange="updatePaymentDetails()">
+                <option value="" disabled selected>-- اختر طريقة الدفع --</option>
+                <option value="vodafone">فودافون كاش</option>
+                <option value="orange">أورانج كاش</option>
+                <option value="etisalat">اتصالات كاش</option>
+                <option value="we">وي باي</option>
+                <option value="instapay">انستا باي</option>
+            </select>
+            <div id="paymentDetailsBox" style="display:none; background:rgba(0,0,0,0.5); padding:10px; border-radius:10px; margin-bottom:15px; border:1px dashed var(--primary-cyan); text-align:center;">
+                <h3 id="paymentTarget">...</h3>
+                <button onclick="copyPaymentTarget()" style="background:var(--primary-cyan); color:black; border:none; padding:5px 15px; font-weight:bold; border-radius:5px; cursor:pointer; margin-top:10px;">نسخ الرقم</button>
+            </div>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">الرقم الذي حوّلت منه:</label>
+            <input type="text" id="checkoutSenderNumber" class="auth-input" placeholder="مثال: 010xxxxxxxx" required>
+            <label style="color:var(--primary-cyan); display:block; text-align:right;">إثبات التحويل (سكرين شوت إجباري):</label>
+            <input type="file" id="checkoutReceipt" class="auth-input" accept="image/*" required style="padding: 9px;">
+            <button class="auth-btn" id="confirmOrderBtn" onclick="submitOrder()">تأكيد وإرسال الطلب 🚀</button>
+        </div>
+    </div>
+<!-- === نافذة عجلة الحظ === -->
+<div id="wheelPopup" class="popup-overlay">
+    <div class="popup-content" style="max-width: 350px; padding: 20px; overflow: hidden;">
+        <span class="close-popup" onclick="closeWheelPopup()">×</span>
+        <h2 style="color: white; margin-top: 0; text-shadow: 0 0 10px var(--primary-cyan);">عجلة الحظ 🎡</h2>
+        <p style="color: #aaa; font-size: 0.9rem;">لف العجلة واكسب خصومات وهدايا!</p>
+        
+        <div class="wheel-container">
+            <div class="wheel-pointer"></div>
+            <div class="wheel" id="wheelElement">
+                <!-- سيتم رسم العجلة هنا بواسطة الجافاسكريبت -->
+            </div>
+        </div>
+
+        <button id="spinBtn" class="auth-btn" style="margin-top: 20px; font-size: 1.1rem;" onclick="spinWheel()">لف العجلة الآن! 🌀</button>
+
+        <!-- نتيجة الفوز (مخفية في البداية) -->
+        <div id="wheelResult" style="display: none; margin-top: 15px; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 15px; border: 1px dashed var(--primary-cyan);">
+            <h3 style="color: #00ff00; margin: 0 0 10px 0;">🎉 مبروك كسبت! 🎉</h3>
+            <p id="winningText" style="color: white; font-weight: bold; font-size: 1.2rem; margin-bottom: 15px;">...</p>
+            <button class="auth-btn" style="background: #25D366; color: white;" onclick="claimWheelPrize()">
+                <i class="fab fa-whatsapp"></i> الحصول على الهدية
+            </button>
+        </div>
+    </div>
+</div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    
+    <script src="script.js"></script>
+    <!-- حاوية الإشعارات العصرية -->
+<div id="toast-container" class="toast-container"></div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+</body>
+</html>
